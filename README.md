@@ -1,7 +1,7 @@
 # ctrlPi Lab
 
 [![Platform: Cross-Platform](https://img.shields.io/badge/platform-Cross--Platform-006400.svg)](#quick-start)
-[![Version 0.9.50](https://img.shields.io/badge/version-0.9.50-blue.svg)](https://github.com/ctrlpi/ctrlpi-lab/tags)
+[![Version 0.9.53](https://img.shields.io/badge/version-0.9.53-blue.svg)](https://github.com/ctrlpi/ctrlpi-lab/tags)
 [![Node.js 20+](https://img.shields.io/badge/node.js-20%2B-blue.svg)](https://nodejs.org/)
 [![Auth: Api-Key](https://img.shields.io/badge/auth-Api--Key-orange.svg)](#usage)
 [![License: MIT](https://img.shields.io/badge/license-MIT-188038.svg)](LICENSE)
@@ -11,8 +11,7 @@
 A local browser dashboard for your ctrlPi setup. Test GPIO and sensor endpoints,
 watch webhook events, and tail agent logs, with zero dependencies.
 
-Runs on **macOS, Linux, and Windows** with **Node.js 20+**. The dashboard connects
-to an agent’s REST API; install `pi-gpio-api`, `pico-gpio-api`, or `esp32-gpio-api` on your board separately.
+The dashboard connects to an agent’s REST API; install `pi-gpio-api`, `pico-gpio-api`, or `esp32-gpio-api` on your board separately.
 
 ## Quick start
 
@@ -76,6 +75,12 @@ All endpoints except `/hello` require the agent’s API key. On a Pico, use
 `cpu-temp.py` for the example sensor. Watched inputs send events when a webhook or
 bridge target is configured; otherwise, the agent logs the events. The Scripts endpoints need
 agents on 0.9.28 or later, and writing needs an agent key other than the default.
+
+## Requirements
+
+- Node.js 20 or newer.
+- macOS, Windows, Linux or Raspberry Pi OS.
+- At least one GPIO agent on your LAN.
 
 ## Configuration
 
@@ -151,9 +156,11 @@ The dashboard answers only requests addressed to an IP address, `localhost`, thi
 own name (or `<name>.local`) or the `--host` value, and only from its own page. A website you
 visit cannot read your agent keys or reach your agents through it.
 
-## Tests and CI
+## Tests
 
 Requires Node 20+ and Python 3 (`python3`, or set `PYTHON` to its executable). Python is needed only for the mock-agent tests.
+
+Run the test suite with:
 
 ```bash
 npm test                # unit tests + mock-agent HTTP integration tests

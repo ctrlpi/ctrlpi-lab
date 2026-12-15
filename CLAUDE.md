@@ -151,6 +151,13 @@ and drive the LAN through the proxy. Keep both checks in front of every route.
   control, in the red Danger Zone; do not re-add an ordinary `api_key` body field.
   Once the agent accepts a new key (the Danger Zone, or `api_key` in a Raw JSON
   `/config/update` or `/config/load` body), `saveApiKey()` saves it as that agent's key.
+- **Key popup:** the header's key icon opens `#apiKeyDialog`, which edits the key saved for the
+  selected agent. On opening, `showKeyDangerZone()` sends `GET /config/read` with the saved key;
+  only when the agent accepts it does the popup show the same red Danger Zone
+  (`updateApiKeyDangerZone('apiKeyDanger')`), sent with the saved key, not the field's unsaved
+  text. Its fields and buttons are off while the key changes: on success the message shows for
+  2 s, the saved key becomes the new one and the popup closes; on failure they come back with
+  the message.
   GPIO path fields accept any pin number, since each agent checks it against its own board
   (Pico GP0-28, ESP32 up to 48). `value` and `init` 1/0 are sent as numbers: the MicroPython
   agents and `lite.py` refuse them as text.

@@ -148,8 +148,10 @@ test('a saved agent without a key tries the default key, a saved key is kept', a
 // A dashboard on pi.local:8314 (saved with old-key) whose agent answers proxied calls with `status`.
 function keyChangeDashboard(status) {
     const saved = [];
+    const proxied = [];
     const dash = dashboard(async (url, options) => {
         if (url.startsWith('/api/proxy/url?')) {
+            proxied.push([decodeURIComponent(url.split('url=')[1]), options?.headers?.['Api-Key']]);
             return { ok: status === 200, status, statusText: '', headers: new Headers({ 'content-type': 'application/json' }),
                 json: async () => ({}), text: async () => '' };
         }
@@ -163,8 +165,45 @@ function keyChangeDashboard(status) {
     get('apiPortInput').value = '8314';
     get('apiKeyInput').value = 'old-key';
     context.onApiConfigChange = () => context.applySavedKeyForCurrentHost();
-    return { ...dash, saved, savedKey: () => evaluate('_savedServersCache[0].api_key') };
+    return { ...dash, saved, proxied, savedKey: () => evaluate('_savedServersCache[0].api_key') };
 }
+
+test('the key popup shows its Danger Zone only when the agent accepts the saved key, and changes the key there', async () => {
+    const accepted = keyChangeDashboard(200);
+    const dialog = accepted.get('apiKeyDialog');
+    dialog.open = true;
+    accepted.evaluate('_apiKeyOriginalValue = "old-key"');
+    await accepted.context.showKeyDangerZone('old-key');
+    assert.equal(accepted.get('apiKeyDangerZone').hidden, false);
+    assert.deepEqual(accepted.proxied.pop(), ['http://pi.local:8314/config/read', 'old-key']);
+    accepted.get('apiKeyInput').value = 'typed-not-saved';
+    accepted.get('apiKeyDangerNewApiKey').value = 'new-key';
+    let closeLater = null;
+    accepted.context.setTimeout = (fn, ms) => { closeLater = [fn, ms]; return 1; };
+    await accepted.context.updateApiKeyDangerZone('apiKeyDanger');
+    assert.deepEqual(accepted.proxied.pop(), ['http://pi.local:8314/config/update', 'old-key'], 'sent with the saved key');
+    assert.equal(dialog.closed, undefined, 'the result shows first');
+    assert.equal(accepted.get('apiKeySaveBtn').disabled, true, 'the popup stays off until it closes');
+    assert.equal(closeLater[1], 2000);
+    closeLater[0]();
+    assert.equal(dialog.closed, true, 'closed 2 s after the message');
+    assert.equal(accepted.get('apiKeySaveBtn').disabled, false);
+    assert.match(accepted.get('apiKeyDangerResult').textContent, /Key updated on the agent/);
+    assert.equal(accepted.savedKey(), 'new-key');
+    assert.equal(accepted.evaluate('_apiKeyOriginalValue'), 'new-key', 'Cancel keeps the new key');
+
+    const refused = keyChangeDashboard(401);
+    refused.get('apiKeyDialog').open = true;
+    refused.evaluate('_apiKeyOriginalValue = "old-key"');
+    await refused.context.showKeyDangerZone('old-key');
+    assert.equal(refused.get('apiKeyDangerZone').hidden, true, 'no Danger Zone for a wrong key');
+    refused.get('apiKeyDangerNewApiKey').value = 'new-key';
+    await refused.context.updateApiKeyDangerZone('apiKeyDanger');
+    assert.match(refused.get('apiKeyDangerResult').textContent, /Key was NOT changed/);
+    assert.deepEqual(['apiKeyInput', 'apiKeySaveBtn', 'apiKeyDangerUpdateBtn'].map(id => refused.get(id).disabled), [false, false, false],
+      'a failed change gives the popup back with its message');
+    assert.equal(refused.get('apiKeyDialog').closed, undefined);
+});
 
 test('a Danger Zone key change is saved as the agent\'s key only when the agent accepts it', async () => {
     const accepted = keyChangeDashboard(200);
