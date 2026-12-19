@@ -3209,6 +3209,14 @@
                         default: 3
                     },
                     {
+                        name: 'script_timeout',
+                        type: 'number',
+                        required: false,
+                        inline: true,
+                        description: 'Seconds a script may run (0-600, default 20, 0 = no limit). A Pi kills the script; a Pico or ESP32 resets the board. Agents 0.9.70+. Routed to settings.script_timeout.',
+                        placeholder: 'e.g. 20'
+                    },
+                    {
                         name: 'matter',
                         type: 'text',
                         required: false,
